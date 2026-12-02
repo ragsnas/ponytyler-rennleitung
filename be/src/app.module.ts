@@ -13,6 +13,7 @@ import { MqttModule } from "./mqtt/mqtt.module";
 import { ExportModule } from "./export/export.module";
 import { ImportModule } from "./import/import.module";
 import { EncoreSongModule } from "./encore-song/encore-song.module";
+import { SystemUpdateModule } from "./system-update/system-update.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { EncoreSongModule } from "./encore-song/encore-song.module";
     ExportModule,
     ImportModule,
     EncoreSongModule,
+    SystemUpdateModule,
     ConfigModule.forRoot({}),
   ],
   controllers: [AppController],

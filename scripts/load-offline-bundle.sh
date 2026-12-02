@@ -32,6 +32,12 @@ docker compose -f docker-compose.prod.yml up -d
 echo "==> Running database migrations"
 docker compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy
 
+if [ -f "install-update-service.sh" ] && command -v systemctl >/dev/null 2>&1; then
+  echo "==> Installing the update service (lets the UI's Update page install updates; needs sudo)"
+  sudo bash ./install-update-service.sh "${DIR}" \
+    || echo "WARNING: update service not installed; run: sudo ./install-update-service.sh ${DIR}"
+fi
+
 echo
 echo "Done. docker compose -f docker-compose.prod.yml ps"
 docker compose -f docker-compose.prod.yml ps

@@ -7,6 +7,7 @@ const NAVIGATION_ENTRIES = [
   { menuLabel: 'Users', path: '/users', heading: 'Users' },
   { menuLabel: 'Statistiken', path: '/stats', heading: 'Stats' },
   { menuLabel: 'MQTT Broker', path: '/mqtt-broker', heading: 'MQTT Broker' },
+  { menuLabel: 'Update', path: '/system-update', heading: 'Update' },
 ];
 
 test('all main navigation entries can be reached and show the correct title', async ({ page }) => {

@@ -37,6 +37,9 @@
       "mqtt-broker": [
         "./dist/mqtt-broker"
       ],
+      "system-update": [
+        "./dist/system-update"
+      ],
       "show": [
         "./dist/show"
       ],

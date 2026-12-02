@@ -1,0 +1,14 @@
+[Unit]
+Description=Install the staged Ponytyler update
+Requires=docker.service
+After=docker.service
+ConditionPathExists=@STACK_DIR@/updates/pending/REBOOTING
+
+[Service]
+Type=oneshot
+# Loading the images can take a long time on a Pi.
+TimeoutStartSec=0
+ExecStart=/bin/bash "@STACK_DIR@/updates/pending/install.sh"
+
+[Install]
+WantedBy=multi-user.target

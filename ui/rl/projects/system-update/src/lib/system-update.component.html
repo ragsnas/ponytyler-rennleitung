@@ -1,0 +1,48 @@
+<h2>Update</h2>
+
+<p>
+  Upload the update zip created by <code>scripts/build-offline-bundle.sh</code>. The Pi unpacks it, restarts and
+  installs it on startup.
+</p>
+
+<div class="chooser">
+  <input
+    type="file"
+    accept=".zip,application/zip"
+    aria-label="Update zip"
+    [disabled]="state === 'uploading' || state === 'installing'"
+    (change)="onFileSelected($event)"
+  />
+  <button type="button" class="upload-button" [disabled]="!canUpload" (click)="upload()">Upload update</button>
+</div>
+
+@if (selectionError) {
+  <p class="message error">{{ selectionError }}</p>
+}
+
+@switch (state) {
+  @case ('uploading') {
+    <p class="message">Uploading… {{ progress }}%</p>
+    <progress max="100" [value]="progress"></progress>
+  }
+  @case ('installing') {
+    @if (backendOffline) {
+      <p class="message">The Pi is restarting and installing the update. This can take several minutes…</p>
+    } @else {
+      <p class="message">Update uploaded. The Pi will restart now to install it. This page keeps checking…</p>
+    }
+  }
+  @case ('done') {
+    <p class="message success">Update installed. The Pi is running the new version.</p>
+  }
+  @case ('failed') {
+    <p class="message error">The installation failed. Install log:</p>
+  }
+  @case ('error') {
+    <p class="message error">{{ errorMessage }}</p>
+  }
+}
+
+@if (log && (state === 'failed' || state === 'done')) {
+  <pre class="log">{{ log }}</pre>
+}

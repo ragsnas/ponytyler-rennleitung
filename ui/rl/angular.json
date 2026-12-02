@@ -355,6 +355,39 @@
         }
       }
     },
+    "system-update": {
+      "projectType": "library",
+      "root": "projects/system-update",
+      "sourceRoot": "projects/system-update/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": {
+            "project": "projects/system-update/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/system-update/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/system-update/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "browsers": "ChromeHeadless",
+            "watch": false,
+            "polyfills": ["zone.js", "zone.js/testing"],
+            "tsConfig": "projects/system-update/tsconfig.spec.json",
+            "karmaConfig": "projects/system-update/karma.conf.js"
+          }
+        }
+      }
+    },
     "@ui/yes-no-dialog": {
       "projectType": "library",
       "root": "projects/ui/yes-no-dialog",

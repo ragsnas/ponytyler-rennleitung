@@ -257,3 +257,29 @@ docker load -i images-arm64.tar
 docker compose -f docker-compose.prod.yml up -d
 ```
 (`up -d` recreates only the containers whose image actually changed.)
+
+### Updating from the UI ("Update" page)
+
+Once the Pi has been set up with `./load-offline-bundle.sh` (which also runs
+`sudo ./install-update-service.sh <stack-dir>` to install three systemd units),
+updates no longer need a USB stick:
+
+1. `scripts/build-offline-bundle.sh` additionally writes
+   `ponytyler-update-<version>.zip` (the bundle contents plus `manifest.json`
+   with version and checksums).
+2. Open the **Update** page in the UI and upload that zip.
+3. The backend (which mounts `<stack-dir>/updates` as `/updates`) validates and
+   unpacks it into `updates/pending/`, writes an `install.sh` from a fixed
+   template and creates `pending/READY`.
+4. `ponytyler-update.path` sees `READY`; `ponytyler-update-reboot.service`
+   renames it to `REBOOTING` and reboots the Pi.
+5. On startup `ponytyler-update-install.service` (only runs while `REBOOTING`
+   exists, so there are no reboot loops) runs `install.sh`: `docker load`,
+   install the new compose file (old one kept as `.bak`), `compose up -d`,
+   `prisma migrate deploy`. Result: `updates/status` (`success`/`failed`) and
+   `updates/install.log`; the Update page shows it once the Pi is back.
+
+The units themselves are not part of an update; to change them, re-run
+`sudo ./install-update-service.sh <stack-dir>`. There is no authentication on
+the upload endpoint: anyone on the network can install an update.
+Tests: `scripts/pi-update.test.sh`.

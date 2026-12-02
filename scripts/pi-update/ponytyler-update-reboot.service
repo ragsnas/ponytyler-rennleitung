@@ -1,0 +1,12 @@
+[Unit]
+Description=Reboot the Pi to install a staged Ponytyler update
+ConditionPathExists=@STACK_DIR@/updates/pending/READY
+
+[Service]
+Type=oneshot
+# Give the backend time to answer the upload request before the Pi goes down.
+ExecStartPre=/bin/sleep 5
+# READY -> REBOOTING: from now on only the install unit acts on the update, so
+# a stale marker can never cause a reboot loop.
+ExecStart=/bin/mv "@STACK_DIR@/updates/pending/READY" "@STACK_DIR@/updates/pending/REBOOTING"
+ExecStart=/bin/systemctl --no-block reboot

@@ -12,6 +12,11 @@ services:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-ponytyler}
       - MQTT_PORT=3001
+      - UPDATE_DIR=/updates
+    volumes:
+      # Update zips uploaded on the UI's Update page are unpacked here; the
+      # systemd units from scripts/pi-update pick them up on the host.
+      - ./updates:/updates
     depends_on:
       postgres:
         condition: service_healthy

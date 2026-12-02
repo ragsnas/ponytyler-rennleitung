@@ -414,10 +414,10 @@ describe('ShowDashboardComponent', () => {
       expect(encoreSongService.getEncoreSongsForShow).toHaveBeenCalledWith('show-1');
     });
 
-    it('also allows deleting a played song', () => {
+    it('does not allow deleting a played song', () => {
       const el = render([encoreSong(1, EncoreState.PLAYED)]);
 
-      expect(button(el, 0, 'Delete Encore Song').disabled).toBeFalse();
+      expect(button(el, 0, 'Delete Encore Song').disabled).toBeTrue();
     });
 
     it('shows an error and does not reload when playing fails', () => {
