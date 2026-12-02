@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import { RaceState, ShowState } from "@prisma/client";
 import * as mqtt from "mqtt";
 import { MqttBrokerService } from "./mqtt-broker.service";
+import { FINISH_PULSECOUNT_THRESHOLD } from "./bike-race-tracker";
 import { RaceService } from "../prisma-api/race.service";
 import { ShowService } from "../prisma-api/show.service";
 
@@ -106,11 +107,19 @@ describe("MqttBrokerService", () => {
 
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 121, sequenz: 10, timestamp: 1000 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 10,
+          timestamp: 1000,
+        }),
       );
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 125, sequenz: 14, timestamp: 1010 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 5,
+          sequenz: 14,
+          timestamp: 1010,
+        }),
       );
 
       await showUpdated;
@@ -157,7 +166,11 @@ describe("MqttBrokerService", () => {
       // race 1: bike 1 wins
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 121, sequenz: 10, timestamp: 1000 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 10,
+          timestamp: 1000,
+        }),
       );
       await waitUntil(() => racesWon.length === 1);
 
@@ -168,7 +181,11 @@ describe("MqttBrokerService", () => {
       );
       publisher.publish(
         "Bike/2",
-        JSON.stringify({ pulsecount: 121, sequenz: 3, timestamp: 300 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 3,
+          timestamp: 300,
+        }),
       );
 
       await bothRacesDecided;
@@ -222,7 +239,11 @@ describe("MqttBrokerService", () => {
       );
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 121, sequenz: 10, timestamp: 1000 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 10,
+          timestamp: 1000,
+        }),
       );
       await received;
 
@@ -250,11 +271,19 @@ describe("MqttBrokerService", () => {
 
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 121, sequenz: 10, timestamp: 1000 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 10,
+          timestamp: 1000,
+        }),
       );
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 125, sequenz: 14, timestamp: 1010 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 5,
+          sequenz: 14,
+          timestamp: 1010,
+        }),
       );
 
       await currentRaceLookedUp;
@@ -280,11 +309,19 @@ describe("MqttBrokerService", () => {
 
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 121, sequenz: 10, timestamp: 1000 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 1,
+          sequenz: 10,
+          timestamp: 1000,
+        }),
       );
       publisher.publish(
         "Bike/1",
-        JSON.stringify({ pulsecount: 125, sequenz: 14, timestamp: 1010 }),
+        JSON.stringify({
+          pulsecount: FINISH_PULSECOUNT_THRESHOLD + 5,
+          sequenz: 14,
+          timestamp: 1010,
+        }),
       );
 
       await liveShowLookedUp;

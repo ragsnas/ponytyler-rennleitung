@@ -21,6 +21,14 @@ table th {
   border-bottom: 5px solid #ffffff;
 }
 
+tr.encore-row:nth-child(odd) td {
+  background-color: #f7f2fa;
+}
+
+tr.encore-row:nth-child(even) td {
+  background-color: #ffffff;
+}
+
 .race-state-waiting-for-opponent td {
   background-color: #ffede5;
 }

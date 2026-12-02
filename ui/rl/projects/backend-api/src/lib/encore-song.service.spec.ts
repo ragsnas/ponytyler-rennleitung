@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
-import { EncoreSong, EncoreSongService } from './encore-song.service';
+import { EncoreSong, EncoreSongService, EncoreState } from './encore-song.service';
 
 describe('EncoreSongService', () => {
   let service: EncoreSongService;
@@ -40,6 +40,24 @@ describe('EncoreSongService', () => {
     const req = httpMock.expectOne(`${environment.apiUrl}api/encore-song`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ showId: '5', songId: 10 });
+    req.flush({});
+  });
+
+  it('marks an encore song as played', () => {
+    const played = { id: 7, showId: '5', order: 0, state: EncoreState.PLAYED };
+
+    service.markEncoreSongPlayed(7).subscribe((result) => expect(result).toEqual(played));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}api/encore-song/7/played`);
+    expect(req.request.method).toBe('PATCH');
+    req.flush(played);
+  });
+
+  it('deletes an encore song', () => {
+    service.deleteEncoreSong(7).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}api/encore-song/7`);
+    expect(req.request.method).toBe('DELETE');
     req.flush({});
   });
 });

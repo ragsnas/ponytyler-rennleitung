@@ -7,13 +7,16 @@ import {
   MatCell,
   MatCellDef,
   MatColumnDef,
-  MatHeaderCell, MatHeaderCellDef,
+  MatHeaderCell,
+  MatHeaderCellDef,
   MatHeaderRow,
   MatHeaderRowDef,
   MatRow,
   MatRowDef,
   MatTable,
 } from "@angular/material/table";
+import { MatIconModule } from "@angular/material/icon";
+import { MatButtonModule } from "@angular/material/button";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { MatList, MatListItem } from "@angular/material/list";
 import { WhichBikeWonMostComponent } from "./stats/races/which-bike-won-most.component";
@@ -37,6 +40,8 @@ const routes: Routes = [
     RouterLink,
     RouterOutlet,
     MatTable,
+    MatButtonModule,
+    MatIconModule,
     MatCell,
     MatCellDef,
     MatColumnDef,

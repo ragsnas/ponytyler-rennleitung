@@ -6,10 +6,14 @@ describe("EncoreSongController", () => {
   let controller: EncoreSongController;
   let createEncoreSongMock: jest.Mock;
   let encoreSongsForShowMock: jest.Mock;
+  let markPlayedMock: jest.Mock;
+  let deleteMock: jest.Mock;
 
   beforeEach(async () => {
     createEncoreSongMock = jest.fn();
     encoreSongsForShowMock = jest.fn();
+    markPlayedMock = jest.fn();
+    deleteMock = jest.fn();
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EncoreSongController],
@@ -19,6 +23,8 @@ describe("EncoreSongController", () => {
           useValue: {
             createEncoreSong: createEncoreSongMock,
             encoreSongsForShow: encoreSongsForShowMock,
+            markEncoreSongPlayed: markPlayedMock,
+            deleteEncoreSong: deleteMock,
           },
         },
       ],
@@ -39,5 +45,17 @@ describe("EncoreSongController", () => {
     controller.findForShow("5");
 
     expect(encoreSongsForShowMock).toHaveBeenCalledWith(5);
+  });
+
+  it("delegates marking an encore song as played to the EncoreSongService, converting the id to a number", () => {
+    controller.markPlayed("7");
+
+    expect(markPlayedMock).toHaveBeenCalledWith(7);
+  });
+
+  it("delegates deleting an encore song to the EncoreSongService, converting the id to a number", () => {
+    controller.remove("7");
+
+    expect(deleteMock).toHaveBeenCalledWith(7);
   });
 });

@@ -102,15 +102,16 @@ export class StateMachineComponent implements OnInit, OnDestroy {
 
   private createBikeData(message: MqttBrokerMessage): BikeData {
     const bikeStatus: BikeStateMessage = JSON.parse(message.payload);
+    const percentage: number = (bikeStatus.pulsecount / FULL_250M_RACE_IN_PULSECOUNT) * 100;
+    const progressInMm: number = bikeStatus.pulsecount * CIRCUMFERENCE_OF_CYLINDER_IN_MM
     return {
-      progressInMm: bikeStatus.pulsecount * CIRCUMFERENCE_OF_CYLINDER_IN_MM,
-      progressInPercent: bikeStatus.pulsecount / FULL_250M_RACE_IN_PULSECOUNT,
+      pulsecount: bikeStatus.pulsecount,
+      progressInMm: progressInMm,
+      progressInPercent: percentage <= 100 ? percentage : 100,
       timeInSeconds: bikeStatus.timestamp / 1000,
-      averageSpeedInKmh: (
-        (bikeStatus.pulsecount * CIRCUMFERENCE_OF_CYLINDER_IN_MM) / 1000000
-        /
-        (bikeStatus.timestamp /1000/60/60)
-      ),
+      averageSpeedInKmh: bikeStatus.timestamp > 0
+        ? (progressInMm / 1000000) / (bikeStatus.timestamp / 1000 / 60 / 60)
+        : 0,
     };
   }
 

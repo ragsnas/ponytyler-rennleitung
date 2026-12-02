@@ -1,12 +1,14 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter, RouterLink } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { StateMachineComponent } from './state-machine.component';
 import { Race, RaceAction, RaceService, RaceState, RaceTransitionResult } from 'projects/backend-api/src/lib/race.service';
 import { Show, ShowService, ShowState } from 'projects/backend-api/src/lib/show.service';
 import { MqttBrokerMessage, MqttBrokerService } from 'projects/mqtt-broker/src/lib/mqtt-broker.service';
+import { BikeData } from 'projects/race-track/src/lib/race-track.component';
 
 describe('StateMachineComponent', () => {
   let component: StateMachineComponent;
@@ -37,8 +39,10 @@ describe('StateMachineComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [StateMachineComponent],
+      imports: [RouterLink],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
+        provideRouter([]),
         { provide: RaceService, useValue: raceService },
         { provide: ShowService, useValue: showService },
         { provide: MatSnackBar, useValue: snackBar },
@@ -351,6 +355,59 @@ describe('StateMachineComponent', () => {
     it('disables the video-done button for other show states', async () => {
       expect((await render(RaceState.DONE, ShowState.BEFORE_RACE))[VIDEO_DONE].disabled).toBeTrue();
       expect((await render(RaceState.DONE, undefined))[VIDEO_DONE].disabled).toBeTrue();
+    });
+  });
+
+  describe('link back to the show', () => {
+    const link = () => fixture.nativeElement.querySelector('a[aria-label="Back to Show"]') as HTMLAnchorElement | null;
+
+    it('leads to the page of the show that is controlled', async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(link()?.getAttribute('href')).toBe('/show/show-1');
+    });
+
+    it('is not offered when there is no active show', async () => {
+      showService.getCurrentShow.and.returnValue(throwError(() => ({ status: 404 })));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(link()).toBeNull();
+    });
+  });
+
+  describe('bike data', () => {
+    // 250 m = 2272.7 pulses of 11 cm
+    const bikeMessage = (pulsecount: number, timestamp: number): MqttBrokerMessage =>
+      ({ topic: 'Bike/1', payload: JSON.stringify({ sequenz: 1, pulsecount, timestamp }) }) as MqttBrokerMessage;
+    const bikeDataFor = (pulsecount: number, timestamp: number) => {
+      let data: BikeData | undefined;
+      component.bike1$.subscribe((bikeData) => (data = bikeData));
+      component.handleMqttMessage(bikeMessage(pulsecount, timestamp));
+      return data as BikeData;
+    };
+
+    it('turns 1000 pulses of 11 cm in 10 seconds into 110 m, 44 % of the track and 39.6 km/h', () => {
+      const data = bikeDataFor(1000, 10000);
+
+      expect(data.pulsecount).toBe(1000);
+      expect(data.progressInMm).toBe(110000);
+      expect(data.progressInPercent).toBeCloseTo(44, 5);
+      expect(data.timeInSeconds).toBe(10);
+      expect(data.averageSpeedInKmh).toBeCloseTo(39.6, 5);
+    });
+
+    it('is at 100 % after 250 m and does not go beyond', () => {
+      expect(bikeDataFor(2272.7272727, 15000).progressInPercent).toBeCloseTo(100, 3);
+      expect(bikeDataFor(2400, 16000).progressInPercent).toBe(100);
+    });
+
+    it('has no speed yet (instead of Infinity or NaN) before time has passed', () => {
+      expect(bikeDataFor(0, 0).averageSpeedInKmh).toBe(0);
+      expect(bikeDataFor(5, 0).averageSpeedInKmh).toBe(0);
     });
   });
 });

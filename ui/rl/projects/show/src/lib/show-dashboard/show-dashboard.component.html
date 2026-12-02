@@ -64,7 +64,7 @@
         <td mat-cell *matCellDef="let element" title="#{{ element.id }}">
           {{ element.orderNumber + 1 }}
           <br/>
-          @if (element.raceState === 'RACED') {
+          @if (isFinished(element)) {
             <mat-icon>done</mat-icon>
           }
           @if (element.raceState === 'CANCELED') {
@@ -83,23 +83,23 @@
         <td mat-cell
           *matCellDef="let element"
           [ngClass]="{
-              'alreadyPlayed': element.raceState !== 'RACED' && element.song1AlreadyPlayed,
-              'alreadyWished': element.raceState !== 'RACED' && element.song1AlreadyWished,
-              'winning-bike': element.raceState === 'RACED' && (element.bikeWon === 1 || element.bikeWon === 3),
-              'losing-bike': element.raceState === 'RACED' && (element.bikeWon === 2)
+              'alreadyPlayed': !isFinished(element) && element.song1AlreadyPlayed,
+              'alreadyWished': !isFinished(element) && element.song1AlreadyWished,
+              'winning-bike': isFinished(element) && (element.bikeWon === 1 || element.bikeWon === 3),
+              'losing-bike': isFinished(element) && (element.bikeWon === 2)
               }"
           class="song-column">
           <strong>{{ element.person1 }}</strong>
           <br />
           {{ element.song1?.artist }}<br />{{ element.song1?.name }}
-          @if (element.raceState !== 'RACED' && element.song1AlreadyPlayed) {
+          @if (!isFinished(element) && element.song1AlreadyPlayed) {
             <span class="song-already-played-info">Please choose a different Song <mat-icon>warning</mat-icon></span>
           }
-          @if (element.raceState === 'RACED' && element.bikeWon === 2) {
+          @if (isFinished(element) && element.bikeWon === 2) {
             <mat-icon class="bike-has-lost">thumb_down
             </mat-icon>
           }
-          @if (element.raceState === 'RACED' && (element.bikeWon === 1 || element.bikeWon === 3)) {
+          @if (isFinished(element) && (element.bikeWon === 1 || element.bikeWon === 3)) {
             <mat-icon
               class="bike-has-won">thumb_up
             </mat-icon>
@@ -117,23 +117,23 @@
         <td mat-cell
           *matCellDef="let element"
           [ngClass]="{
-              'alreadyPlayed': element.raceState !== 'RACED' && element.song2AlreadyPlayed,
-              'alreadyWished': element.raceState !== 'RACED' && element.song2AlreadyWished,
-              'winning-bike': element.raceState === 'RACED' && (element.bikeWon === 2 || element.bikeWon === 3),
-              'losing-bike': element.raceState === 'RACED' && (element.bikeWon === 1)
+              'alreadyPlayed': !isFinished(element) && element.song2AlreadyPlayed,
+              'alreadyWished': !isFinished(element) && element.song2AlreadyWished,
+              'winning-bike': isFinished(element) && (element.bikeWon === 2 || element.bikeWon === 3),
+              'losing-bike': isFinished(element) && (element.bikeWon === 1)
               }"
           class="song-column">
           <strong>{{ element.person2 }}</strong>
           <br />
           {{ element.song2?.artist }}<br />{{ element.song2?.name }}
-          @if (element.raceState !== 'RACED' && element.song2AlreadyPlayed) {
+          @if (!isFinished(element) && element.song2AlreadyPlayed) {
             <span class="song-already-played-info">Please choose a different Song <mat-icon>warning</mat-icon></span>
           }
-          @if (element.raceState === 'RACED' && element.bikeWon === 1) {
+          @if (isFinished(element) && element.bikeWon === 1) {
             <mat-icon class="bike-has-lost">thumb_down
             </mat-icon>
           }
-          @if (element.raceState === 'RACED' && (element.bikeWon === 2 || element.bikeWon === 3)) {
+          @if (isFinished(element) && (element.bikeWon === 2 || element.bikeWon === 3)) {
             <mat-icon
               class="bike-has-won">thumb_up
             </mat-icon>
@@ -161,6 +161,11 @@
               <mat-icon matBadge="2" matBadgeColor="accent" matBadgeSize="small">sports_score</mat-icon>
             </button>
           }
+          @if (isInControl(element)) {
+            <button mat-icon-button aria-label="Open Steuerung" title="Open Steuerung" routerLink="/state-machine">
+              <mat-icon>settings_remote</mat-icon>
+            </button>
+          }
           <button mat-icon-button aria-label="Edit Race" [routerLink]="'race/' +element.id" [disabled]="refreshing()">
             <mat-icon>edit</mat-icon>
           </button>
@@ -181,7 +186,7 @@
               <mat-icon>arrow_downward</mat-icon>
             </button>
           }
-          @if (element.raceState === 'RACED' || element.raceState === 'CANCELED') {
+          @if (isFinished(element) || element.raceState === 'CANCELED') {
             <button mat-icon-button
               aria-label="Return Race" (click)="markRaceAsNotRaced(element)">
               <mat-icon>history</mat-icon>
@@ -208,7 +213,7 @@
               'race-state-waiting-to-race': row.raceState === 'WAITING_TO_RACE',
               'race-state-racing': row.raceState === 'RACING',
               'race-state-waiting-for-opponent': row.raceState === 'WAITING_FOR_OPPONENT',
-              'race-state-raced': row.raceState === 'RACED',
+              'race-state-raced': isFinished(row),
               'race-state-canceled': row.raceState === 'CANCELED'
               }"></tr>
     </table>
@@ -234,8 +239,21 @@
             {{ element.song?.artist }}<br />{{ element.song?.name }}
           </td>
         </ng-container>
-        <tr mat-header-row *matHeaderRowDef="['order', 'song']"></tr>
-        <tr mat-row *matRowDef="let row; columns: ['order', 'song'];"></tr>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let element">
+            <button mat-icon-button aria-label="Play Encore Song" title="Mark as played"
+              [disabled]="isEncoreSongPlayed(element)" (click)="playEncoreSong(element)">
+              <mat-icon>play_arrow</mat-icon>
+            </button>
+            <button mat-icon-button aria-label="Delete Encore Song" title="Delete"
+              [disabled]="isEncoreSongPlayed(element)" (click)="deleteEncoreSong(element)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="encoreColumns"></tr>
+        <tr mat-row class="encore-row" *matRowDef="let row; columns: encoreColumns;"></tr>
       </table>
     }
   }

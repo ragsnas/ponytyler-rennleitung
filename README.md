@@ -7,21 +7,96 @@ The first version simply provides a webapp for the so called "Rennleitung" and t
 
 ## How to Start
 
-To start, we recommend using swa cli tool locally
-https://github.com/Azure/static-web-apps-cli
+### Local Environment
 
-First, start the Frontend in `ui/rl` like this:
+If you have docker installed, you can start the dev setup with the bash script:
 
-```npm run start```
+```
+./start_dev.sh
+```
 
-Then, if you haven't done yet, create the database like this:
+### Prod (pi)
 
-```npx prisma generate```
+In production the whole stack (frontend, backend with the embedded MQTT broker, PostgreSQL) runs as
+three docker containers on a Raspberry Pi, defined in `docker-compose.prod.yml`. The Pi usually has
+no internet at the venue, so nothing is built or pulled there: the images are built on your
+computer, copied to the Pi on a USB drive and loaded from a file.
 
-Then, start the Backend in `be` like this:
+| Port | Service                                      |
+| ---- | -------------------------------------------- |
+| 80   | Frontend (open `http://ponytyler.local`)     |
+| 3000 | Backend API                                  |
+| 3001 | MQTT broker (bike sensors connect here)      |
 
-```npm run start```
+#### 1. Prepare the Pi (once, with internet)
 
-Then start swa to combine the two
+Use a Raspberry Pi 4 or 5 with a **64-bit** OS (the images are built for `linux/arm64`).
 
-```swa start http://localhost:4200 --api-location http://localhost:3000 --port 4280```
+1. Flash **Raspberry Pi OS Lite (64-bit)** with the
+   [Raspberry Pi Imager](https://www.raspberrypi.com/software/). In the Imager's settings set the
+   **hostname to `ponytyler`**, enable SSH, and set a user and WiFi/network.
+   The frontend talks to the backend at `http://ponytyler.local:3000` (hardcoded in
+   `ui/rl/src/environments/environment.prod.ts`), so the Pi must be reachable under that name.
+   For another name or an IP address, change `apiUrl` there and rebuild the bundle.
+2. Boot the Pi, connect it to the internet and log in (`ssh <user>@ponytyler.local`).
+3. Update the system:
+   ```bash
+   sudo apt update && sudo apt full-upgrade -y
+   ```
+4. Install Docker Engine including the compose plugin (the only software needed on the Pi):
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER   # use docker without sudo; log out and in again afterwards
+   ```
+5. Check the installation:
+   ```bash
+   docker --version
+   docker compose version
+   docker run --rm hello-world
+   ```
+
+Docker starts automatically on boot and the containers have `restart: always`, so the stack comes
+back by itself after a power cycle. Do not install Node.js, PostgreSQL or nginx on the Pi, they are
+all inside the images.
+
+#### 2. Build the bundle (on your computer, with internet)
+
+You need Docker with Buildx. If building for arm64 fails with an `exec format error`, register the
+emulation once: `docker run --privileged --rm tonistiigi/binfmt --install arm64`.
+
+```bash
+./scripts/build-offline-bundle.sh
+```
+
+This writes `offline-bundle/` (images, `docker-compose.prod.yml`, `.env.example`,
+`load-offline-bundle.sh`). Copy the whole folder to a USB drive and from there to the Pi,
+e.g. to `~/ponytyler`.
+
+#### 3. Start on the Pi (no internet needed)
+
+```bash
+cd ~/ponytyler
+./load-offline-bundle.sh
+```
+
+The first run loads the images and creates `.env` from `.env.example`, then stops. Edit `.env`
+(at least `DB_PASSWORD`, and set `NODE_ENV=production`) and run the script again. It starts the
+stack and runs the database migrations. Then open `http://ponytyler.local` from a device in the
+same network.
+
+#### Operating
+
+Run these in the bundle folder on the Pi:
+
+```bash
+docker compose -f docker-compose.prod.yml ps        # status
+docker compose -f docker-compose.prod.yml logs -f backend
+docker compose -f docker-compose.prod.yml down      # stop (keeps the data)
+docker compose -f docker-compose.prod.yml up -d     # start again
+```
+
+To update, build a new bundle, copy `images-arm64.tar` to the Pi and run `./load-offline-bundle.sh`
+again. The data lives in the `postgres-data` docker volume and survives updates; never run
+`down -v` on the Pi, it deletes the database.
+
+More details (networking, troubleshooting): [DOCKER.md](DOCKER.md).

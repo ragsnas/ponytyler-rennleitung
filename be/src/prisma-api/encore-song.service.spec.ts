@@ -1,10 +1,13 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { EncoreSongService } from "./encore-song.service";
 import { PrismaService } from "./prisma.service";
+import { EncoreState } from "@prisma/client";
 
 describe("EncoreSongService", () => {
   let service: EncoreSongService;
   let findManyMock: jest.Mock;
+  let updateMock: jest.Mock;
+  let deleteMock: jest.Mock;
   let events: string[];
   let transactionMock: jest.Mock;
   let tx: {
@@ -14,6 +17,8 @@ describe("EncoreSongService", () => {
 
   beforeEach(async () => {
     findManyMock = jest.fn();
+    updateMock = jest.fn();
+    deleteMock = jest.fn();
     events = [];
     tx = {
       encoreSong: {
@@ -38,7 +43,11 @@ describe("EncoreSongService", () => {
         {
           provide: PrismaService,
           useValue: {
-            encoreSong: { findMany: findManyMock },
+            encoreSong: {
+              findMany: findManyMock,
+              update: updateMock,
+              delete: deleteMock,
+            },
             $transaction: transactionMock,
           },
         },
@@ -87,6 +96,30 @@ describe("EncoreSongService", () => {
       expect(transactionMock).toHaveBeenCalledTimes(1);
       expect(events).toEqual(["lock", "aggregate", "create"]);
       expect(tx.$executeRaw.mock.calls[0].slice(1)).toContain(5);
+    });
+  });
+
+  describe("markEncoreSongPlayed", () => {
+    it("sets the state of the encore song to PLAYED and returns it with its song", async () => {
+      const row = { id: 3, state: "PLAYED" };
+      updateMock.mockResolvedValue(row);
+
+      await expect(service.markEncoreSongPlayed(3)).resolves.toEqual(row);
+      expect(updateMock).toHaveBeenCalledWith({
+        where: { id: 3 },
+        data: { state: EncoreState.PLAYED },
+        include: { song: true },
+      });
+    });
+  });
+
+  describe("deleteEncoreSong", () => {
+    it("deletes the encore song by id", async () => {
+      const row = { id: 3 };
+      deleteMock.mockResolvedValue(row);
+
+      await expect(service.deleteEncoreSong(3)).resolves.toEqual(row);
+      expect(deleteMock).toHaveBeenCalledWith({ where: { id: 3 } });
     });
   });
 

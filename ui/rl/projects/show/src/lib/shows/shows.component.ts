@@ -1,10 +1,11 @@
 import { Component, Inject, LOCALE_ID, OnInit, Renderer2, ChangeDetectionStrategy } from "@angular/core";
 import { Show, ShowService, ShowState } from "projects/backend-api/src/lib/show.service";
-import { Observable, of } from "rxjs";
+import { forkJoin, Observable, of } from "rxjs";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { formatDate } from "@angular/common";
 import { BackupService } from "projects/backend-api/src/public-api";
 import { RaceService } from "projects/backend-api/src/lib/race.service";
+import { EncoreSongService } from "projects/backend-api/src/lib/encore-song.service";
 import { environment } from "../../../../../src/environments/environment";
 import { buildSetlistCsv, setlistFileName } from "./setlist-csv";
 
@@ -25,6 +26,7 @@ export class ShowsComponent implements OnInit {
     private renderer: Renderer2,
     private backupService: BackupService,
     private raceService: RaceService,
+    private encoreSongService: EncoreSongService,
 
     @Inject(LOCALE_ID) public locale: string,
   ) {
@@ -100,10 +102,13 @@ export class ShowsComponent implements OnInit {
   }
 
   downloadSetlist(show: Show) {
-    this.raceService.getAllRacesForShow(show.id as string).subscribe({
-      next: (races) => {
+    forkJoin([
+      this.raceService.getAllRacesForShow(show.id as string),
+      this.encoreSongService.getEncoreSongsForShow(show.id as string),
+    ]).subscribe({
+      next: ([races, encoreSongs]) => {
         const fileName = setlistFileName(show.name, formatDate(new Date(), "yyyy-MM-dd_HH-mm-ss", this.locale));
-        const url = URL.createObjectURL(new Blob([buildSetlistCsv(races)], { type: "text/csv;charset=utf-8" }));
+        const url = URL.createObjectURL(new Blob([buildSetlistCsv(races, encoreSongs)], { type: "text/csv;charset=utf-8" }));
         const link = this.renderer.createElement("a");
         link.setAttribute("href", url);
         link.setAttribute("download", `${fileName}.csv`);

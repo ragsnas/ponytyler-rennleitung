@@ -1,4 +1,5 @@
 import { BikeWon } from 'projects/backend-api/src/lib/bike-won';
+import { EncoreSong } from 'projects/backend-api/src/lib/encore-song.service';
 import { Race } from 'projects/backend-api/src/lib/race.service';
 import { Song } from 'projects/backend-api/src/lib/song.service';
 
@@ -16,10 +17,12 @@ function escapeCsvField(field: string): string {
   return /[",\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field;
 }
 
-/** One line "Artist - Title" per winning song (both songs if both bikes won), in race order, without a header. */
-export function buildSetlistCsv(races: Race[]): string {
-  return races
-    .flatMap(winnerSongs)
+/**
+ * One line "Artist - Title" per winning song (both songs if both bikes won), in race order,
+ * followed by the encore songs in their order. Without a header.
+ */
+export function buildSetlistCsv(races: Race[], encoreSongs: EncoreSong[] = []): string {
+  return [...races.flatMap(winnerSongs), ...encoreSongs.flatMap((encoreSong) => songEntry(encoreSong.song))]
     .map((entry) => `${escapeCsvField(entry)}\n`)
     .join('');
 }

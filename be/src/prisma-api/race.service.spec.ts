@@ -298,9 +298,11 @@ describe("RaceService", () => {
         showId: 5,
         raceState: RaceState.RACING,
       });
-      tx.race.updateManyAndReturn.mockResolvedValue([
-        { id: 2, showId: 5, raceState: RaceState.LISTED },
-      ]);
+      tx.race.updateManyAndReturn
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { id: 2, showId: 5, raceState: RaceState.LISTED },
+        ]);
       let publishedInsideTransaction = -1;
       transactionMock.mockImplementation(
         async (work: (t: typeof tx) => unknown) => {
@@ -497,7 +499,7 @@ describe("RaceService", () => {
       RaceState.WAITING_FOR_OPPONENT,
     ];
 
-    it("resets the other active races (of any show) to LISTED with one update when this race becomes active", async () => {
+    it("resets the other in-progress races (of any show) to LISTED with one update when this race becomes active", async () => {
       tx.race.findUnique.mockResolvedValue({
         id: 1,
         showId: 5,
@@ -508,21 +510,22 @@ describe("RaceService", () => {
         showId: 5,
         raceState: RaceState.RACING,
       });
-      tx.race.updateManyAndReturn.mockResolvedValue([
-        { id: 2, showId: 5, raceState: RaceState.LISTED },
-        { id: 3, showId: 5, raceState: RaceState.LISTED },
-      ]);
+      tx.race.updateManyAndReturn
+        .mockResolvedValueOnce([]) // no finished race to move on
+        .mockResolvedValueOnce([
+          { id: 2, showId: 5, raceState: RaceState.LISTED },
+          { id: 3, showId: 5, raceState: RaceState.LISTED },
+        ]);
 
       await service.updateRace({
         where: { id: 1 },
         data: { raceState: RaceState.RACING },
       });
 
-      expect(tx.race.updateManyAndReturn).toHaveBeenCalledTimes(1);
       expect(tx.race.updateManyAndReturn).toHaveBeenCalledWith({
         where: {
           id: { not: 1 },
-          raceState: { notIn: ALLOWED_INACTIVE_STATES },
+          raceState: { notIn: [...ALLOWED_INACTIVE_STATES, RaceState.RACED] },
         },
         data: { raceState: RaceState.LISTED },
       });
@@ -533,6 +536,49 @@ describe("RaceService", () => {
       expect(mqttClient.publish).toHaveBeenCalledWith(
         "RaceStateChange",
         JSON.stringify({ raceId: "3", state: RaceState.LISTED }),
+      );
+    });
+
+    it("moves other finished (RACED) races on to DONE instead of back to LISTED, so marking a race as won keeps the results of the races before", async () => {
+      tx.race.findUnique.mockResolvedValue({
+        id: 1,
+        showId: 5,
+        raceState: RaceState.LISTED,
+      });
+      tx.race.update.mockResolvedValue({
+        id: 1,
+        showId: 5,
+        raceState: RaceState.RACED,
+      });
+      tx.race.updateManyAndReturn
+        .mockResolvedValueOnce([
+          { id: 2, showId: 5, raceState: RaceState.DONE, bikeWon: 3 },
+        ])
+        .mockResolvedValueOnce([]);
+
+      await service.updateRace({
+        where: { id: 1 },
+        data: { raceState: RaceState.RACED, bikeWon: 1 },
+      });
+
+      expect(tx.race.updateManyAndReturn).toHaveBeenCalledWith({
+        where: { id: { not: 1 }, raceState: RaceState.RACED },
+        data: { raceState: RaceState.DONE },
+      });
+      expect(tx.race.updateManyAndReturn).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            raceState: { notIn: expect.not.arrayContaining([RaceState.RACED]) },
+          }),
+        }),
+      );
+      expect(mqttClient.publish).toHaveBeenCalledWith(
+        "RaceStateChange",
+        JSON.stringify({ raceId: "2", state: RaceState.DONE }),
+      );
+      expect(mqttClient.publish).not.toHaveBeenCalledWith(
+        "RaceStateChange",
+        JSON.stringify({ raceId: "2", state: RaceState.LISTED }),
       );
     });
 
@@ -547,9 +593,11 @@ describe("RaceService", () => {
         showId: 5,
         raceState: RaceState.RACING,
       });
-      tx.race.updateManyAndReturn.mockResolvedValue([
-        { id: 2, showId: 5, raceState: RaceState.LISTED },
-      ]);
+      tx.race.updateManyAndReturn
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { id: 2, showId: 5, raceState: RaceState.LISTED },
+        ]);
 
       await service.updateRace({
         where: { id: 1 },
@@ -637,7 +685,9 @@ describe("RaceService", () => {
 
     it("resets every other active race when the race becomes active, and none when it does not", async () => {
       const reset = [{ id: 9, raceState: RaceState.LISTED }];
-      tx.race.updateManyAndReturn.mockResolvedValue(reset);
+      tx.race.updateManyAndReturn
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(reset);
       tx.race.update.mockResolvedValueOnce({
         ...stored,
         raceState: RaceState.RACING,

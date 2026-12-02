@@ -34,6 +34,14 @@ export enum RaceState {
   DONE = "DONE"
 }
 
+/**
+ * A race that has been raced: `RACED` until the operator moves on (lyrics / video),
+ * then `DONE`. Both carry the result in `bikeWon`.
+ */
+export function isRaceFinished(race: Pick<Race, 'raceState'>): boolean {
+  return race.raceState === RaceState.RACED || race.raceState === RaceState.DONE;
+}
+
 /** What the operator can do with the current race; the backend decides whether it fits the race's state. */
 export type RaceAction = 'countdown' | 'start' | 'finish' | 'stop' | 'skip' | 'lyrics' | 'video-done';
 

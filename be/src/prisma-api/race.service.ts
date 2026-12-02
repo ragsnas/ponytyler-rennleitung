@@ -227,21 +227,31 @@ export class RaceService implements OnModuleDestroy {
   }
 
   /**
-   * Resets every other active race to LISTED; returns the reset races. Not
-   * scoped by show: the bike tracker follows one race at a time, so only one
-   * race in the whole database may be active.
+   * Makes room for the race that just became active (not scoped by show: the
+   * bike tracker follows one race at a time, so only one race in the whole
+   * database may be active). Another race that is finished (RACED) is moved
+   * on to DONE, which keeps its result; resetting it to LISTED would put a
+   * race that was raced back into the list. Every other active race, one that
+   * is in progress, is reset to LISTED. Returns all races it changed.
    */
   private async resetOtherActiveRaces(
     tx: Prisma.TransactionClient,
     activeRace: Race,
   ): Promise<Race[]> {
-    return tx.race.updateManyAndReturn({
+    const finishedRaces = await tx.race.updateManyAndReturn({
+      where: { id: { not: activeRace.id }, raceState: RaceState.RACED },
+      data: { raceState: RaceState.DONE },
+    });
+    const racesInProgress = await tx.race.updateManyAndReturn({
       where: {
         id: { not: activeRace.id },
-        raceState: { notIn: RaceService.ALLOWED_INACTIVE_RACE_STATES },
+        raceState: {
+          notIn: [...RaceService.ALLOWED_INACTIVE_RACE_STATES, RaceState.RACED],
+        },
       },
       data: { raceState: RaceState.LISTED },
     });
+    return [...finishedRaces, ...racesInProgress];
   }
 
   private static readonly ALLOWED_INACTIVE_RACE_STATES: RaceState[] = [

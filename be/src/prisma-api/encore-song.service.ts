@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "./prisma.service";
-import { EncoreSong } from "@prisma/client";
+import { EncoreSong, EncoreState } from "@prisma/client";
 
 /** First key of the advisory lock taken per show when adding an encore song. */
 const ENCORE_LOCK_NAMESPACE = 3;
@@ -20,6 +20,18 @@ export class EncoreSongService {
       include: { song: true },
       orderBy: { order: "asc" },
     });
+  }
+
+  async markEncoreSongPlayed(id: number): Promise<EncoreSong> {
+    return this.prisma.encoreSong.update({
+      where: { id },
+      data: { state: EncoreState.PLAYED },
+      include: { song: true },
+    });
+  }
+
+  async deleteEncoreSong(id: number): Promise<EncoreSong> {
+    return this.prisma.encoreSong.delete({ where: { id } });
   }
 
   async createEncoreSong(data: CreateEncoreSongInput): Promise<EncoreSong> {

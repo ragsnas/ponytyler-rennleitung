@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from "@angular/core";
 import { RaceState } from "projects/backend-api/src/lib/race.service";
 
 export interface BikeData {
+  pulsecount: number;
   progressInMm: number;
   progressInPercent: number;
   averageSpeedInKmh: number;
@@ -22,6 +23,7 @@ export class RaceTrackComponent {
 
   @Input()
   bike1: BikeData | null = {
+    pulsecount: 0,
     progressInMm: 0,
     averageSpeedInKmh: 0,
     progressInPercent: 0,
@@ -30,6 +32,7 @@ export class RaceTrackComponent {
 
   @Input()
   bike2: BikeData | null = {
+    pulsecount: 0,
     progressInMm: 0,
     averageSpeedInKmh: 0,
     progressInPercent: 0,

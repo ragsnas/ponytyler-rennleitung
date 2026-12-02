@@ -1,10 +1,10 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, computed, signal } from "@angular/core";
 import { ActivatedRoute, ParamMap, Router } from "@angular/router";
-import { Race, RaceService, RaceState } from "projects/backend-api/src/lib/race.service";
+import { isRaceFinished, Race, RaceService, RaceState } from "projects/backend-api/src/lib/race.service";
 import { BikeWon } from "projects/backend-api/src/lib/bike-won";
 import { StatisticsService } from "projects/backend-api/src/lib/statistics.service";
-import { Show, ShowService, ShowState } from "projects/backend-api/src/lib/show.service";
-import { EncoreSong, EncoreSongService } from "projects/backend-api/src/lib/encore-song.service";
+import { Show, ShowService } from "projects/backend-api/src/lib/show.service";
+import { EncoreSong, EncoreSongService, EncoreState } from "projects/backend-api/src/lib/encore-song.service";
 import {
   catchError,
   combineLatest,
@@ -33,6 +33,15 @@ export interface RaceWithSongPlayedInfo extends Race {
   song2AlreadyWished: boolean;
 }
 
+/** Races the operator controls in the Steuerung (state machine) right now. */
+const RACE_STATES_IN_CONTROL: RaceState[] = [
+  RaceState.WAITING_TO_RACE,
+  RaceState.RACING,
+  RaceState.RACED,
+  RaceState.ERROR,
+  RaceState.VIDEO_PLAYING,
+];
+
 const PONTY_TYPER_REFRESH_TIMER_INTERVAL = "pontyTyperRefreshTimerInterval";
 
 function compareRaceState(race1: Race, race2: Race) {
@@ -42,6 +51,7 @@ function compareRaceState(race1: Race, race2: Race) {
     [RaceState.LISTED]: 3,
     [RaceState.WAITING_FOR_OPPONENT]: 4,
     [RaceState.RACED]: 5,
+    [RaceState.DONE]: 5,
     [RaceState.CANCELED]: 6,
   };
   const order1 = (race1.raceState && order[race1.raceState]) ?? Number.MAX_SAFE_INTEGER;
@@ -72,7 +82,7 @@ function sortRacesForList() {
       return raceStateSortResult;
     } else if (race1.raceState === RaceState.LISTED || race1.raceState === RaceState.WAITING_FOR_OPPONENT) {
       return compareRacesByOrderNumber(race1, race2, "asc");
-    } else if (race1.raceState === RaceState.RACED || race1.raceState === RaceState.CANCELED) {
+    } else if (isRaceFinished(race1) || race1.raceState === RaceState.CANCELED) {
       return compareRacesByOrderNumber(race1, race2, "desc");
     }
     return 0;
@@ -89,8 +99,13 @@ function sortRacesForList() {
 export class ShowDashboardComponent implements OnInit, OnDestroy {
   readonly show = signal<Show | undefined>(undefined);
   readonly races = signal<RaceWithSongPlayedInfo[]>([]);
+  /** Exposed for the template, which can only use members of the component. */
+  readonly isFinished = isRaceFinished;
+  readonly isInControl = (race: Race): boolean => !!race.raceState && RACE_STATES_IN_CONTROL.includes(race.raceState);
   readonly finishedRaces = signal<Race[]>([]);
   readonly encoreSongs = signal<EncoreSong[]>([]);
+  readonly encoreColumns = ['order', 'song', 'actions'];
+  readonly isEncoreSongPlayed = (encoreSong: EncoreSong): boolean => encoreSong.state === EncoreState.PLAYED;
   readonly firstRaceWaitingToRaceId = signal<string | undefined>(undefined);
   readonly lastRaceWaitingToRaceId = signal<string | undefined>(undefined);
   readonly refreshing = signal(false);
@@ -171,7 +186,7 @@ export class ShowDashboardComponent implements OnInit, OnDestroy {
       next: ([show, races, encoreSongs]) => {
         this.show.set(show);
         this.encoreSongs.set(encoreSongs);
-        const finishedRaces = races.filter(race => race.raceState === RaceState.RACED);
+        const finishedRaces = races.filter(isRaceFinished);
         const racesWaitingToRace = races.filter(race => race.raceState === RaceState.LISTED);
         this.lastRaceWaitingToRaceId.set(racesWaitingToRace[racesWaitingToRace.length - 1]?.id);
         this.firstRaceWaitingToRaceId.set(racesWaitingToRace[0]?.id);
@@ -187,17 +202,40 @@ export class ShowDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  playEncoreSong(encoreSong: EncoreSong): void {
+    this.encoreSongService.markEncoreSongPlayed(encoreSong.id as number).subscribe({
+      next: () => this.loadRaces(),
+      error: (error) => this.showEncoreError('marking the Encore Song as played', error),
+    });
+  }
+
+  deleteEncoreSong(encoreSong: EncoreSong): void {
+    this.encoreSongService.deleteEncoreSong(encoreSong.id as number).subscribe({
+      next: () => this.loadRaces(),
+      error: (error) => this.showEncoreError('deleting the Encore Song', error),
+    });
+  }
+
+  private showEncoreError(action: string, error: unknown): void {
+    this.snackBar.open(`Error during ${action}: ${JSON.stringify(error)}`, "OK", {
+      duration: 10000, announcementMessage: `Error`, panelClass: "error",
+    });
+  }
+
   bikeWon(bike: number, race: Race) {
     if (race.raceState !== RaceState.LISTED) {
-      this.snackBar.open(`Can't mark Winning Bike if Race is not Waiting to be Raced`, "OK", {
-        duration: 5000, announcementMessage: `Error`, panelClass: "error",
-      });
+      this.snackBar.open(
+        `Can't mark Winning Bike if Race is not Waiting to be Raced`,
+        "OK",
+        { duration: 5000, announcementMessage: `Error`, panelClass: "error" }
+      );
     } else {
       this.raceService
         .updateRace({
           ...race,
           bikeWon: bike,
-          raceState: RaceState.RACED,
+          raceState: RaceState.DONE,
+          raceFinishedAt: new Date()
         } as Race)
         .subscribe({
           next: () => {
@@ -221,8 +259,9 @@ export class ShowDashboardComponent implements OnInit, OnDestroy {
     this.raceService
       .updateRace({
         ...race,
-        raceState: RaceState.RACED,
+        raceState: RaceState.DONE,
         bikeWon: BikeWon.BOTH,
+        raceFinishedAt: new Date(),
       } as Race)
       .subscribe({
         next: () => {
@@ -258,7 +297,11 @@ export class ShowDashboardComponent implements OnInit, OnDestroy {
 
   markRaceAsNotRaced(race: Race): void {
     this.raceService
-      .updateRace({ ...race, bikeWon: BikeWon.NOT_RACED, raceState: RaceState.LISTED } as Race)
+      .updateRace({
+        ...race,
+        bikeWon: BikeWon.NOT_RACED,
+        raceState: RaceState.LISTED,
+      } as Race)
       .subscribe({
         next: () => {
           this.snackBar.open(`Marked Race as NOT over`, "OK", { panelClass: "success", duration: 250 });
@@ -415,11 +458,13 @@ export class ShowDashboardComponent implements OnInit, OnDestroy {
     return (this.firstRaceWaitingToRaceId() === race.id);
   }
 
+  /**
+   * Starts the countdown like the state machine's own button does: the backend
+   * moves race (WAITING_TO_RACE) and show (RACE) together, so the state machine
+   * shows the countdown.
+   */
   startRace(race: Race): void {
-    combineLatest([
-      this.raceService.updateRace({ ...race, raceState: RaceState.WAITING_TO_RACE } as Race),
-      this.showService.updateShow({ ...this.show(), showState: ShowState.BEFORE_RACE } as Show),
-    ]).subscribe({
+    this.raceService.transition(race.id as string, "countdown").subscribe({
       next: () => {
         this.snackBar.open(`Race started`, "OK", { panelClass: "success", duration: 250 });
         this.loadRaces();

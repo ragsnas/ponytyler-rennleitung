@@ -11,6 +11,11 @@
       </div>
     }
     <ui-button-list>
+      @if (currentShow(); as show) {
+        <a mat-mini-fab color="accent" aria-label="Back to Show" title="Back to Show" [routerLink]="['/show', show.id]">
+          <mat-icon>arrow_back</mat-icon>
+        </a>
+      }
       <button
         [disabled]="raceInProgress()"
         mat-mini-fab color="accent" (click)="startCountdown()">

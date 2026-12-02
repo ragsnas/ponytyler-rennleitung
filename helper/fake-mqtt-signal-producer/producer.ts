@@ -1,11 +1,11 @@
 import mqtt from "mqtt";
+import { SimulatedBike } from "./race-simulation";
 
 // Connect to your local Bun broker
 const client = mqtt.connect("mqtt://localhost:3001", {
   clientId: "fake-producer",
 });
 const INTERVAL = 10; // milliseconds
-const MAX_BIKE_ADVANCE = 120;
 const bikeWonTopic1 = "Bike/1/won";
 const bikeWonTopic2 = "Bike/2/won";
 const bikeWonTopic3 = "Bike/3/won";
@@ -17,8 +17,8 @@ client.on("connect", () => {
   console.log("✅ Connected to broker");
 
   let sequenzCounter = 0;
-  let pulseCounter1 = 0;
-  let pulseCounter2 = 0;
+  let bike1 = new SimulatedBike();
+  let bike2 = new SimulatedBike();
   let timestamp = 0;
   let fakeRaceInterval: ReturnType<typeof setTimeout> | undefined = undefined;
   let raceRunning = false;
@@ -63,21 +63,27 @@ client.on("connect", () => {
     }
   });
 
+  /** (Re)starts the fake race: both bikes start at 0 m and race at 50 to 80 km/h. */
   const fakeRace = () => {
-    if(!fakeRaceInterval) {
-      const startTimestamp = new Date().getTime();
-      return setInterval(() => {
-        if (raceRunning) {
-          timestamp = new Date().getTime() - startTimestamp;
-          sequenzCounter++;
-          pulseCounter1 += Math.round(Math.random() * 4);
-          sendBikeMessage("1", sequenzCounter, pulseCounter1, timestamp);
-          pulseCounter2 += Math.round(Math.random() * 4);
-          sendBikeMessage("2", sequenzCounter, pulseCounter2, timestamp);
-        }
-      }, INTERVAL);
-    }
-  }
+    clearInterval(fakeRaceInterval);
+    bike1 = new SimulatedBike();
+    bike2 = new SimulatedBike();
+    sequenzCounter = 0;
+    const startTimestamp = new Date().getTime();
+    let lastTick = startTimestamp;
+    return setInterval(() => {
+      if (raceRunning) {
+        const now = new Date().getTime();
+        timestamp = now - startTimestamp;
+        bike1.advance(now - lastTick);
+        bike2.advance(now - lastTick);
+        lastTick = now;
+        sequenzCounter++;
+        sendBikeMessage("1", sequenzCounter, bike1.pulsecount, timestamp);
+        sendBikeMessage("2", sequenzCounter, bike2.pulsecount, timestamp);
+      }
+    }, INTERVAL);
+  };
 });
 
 function sendBikeMessage(bikeId: "1" | "2", sequenzCounter: number, pulseCounter: number, timestamp: number) {

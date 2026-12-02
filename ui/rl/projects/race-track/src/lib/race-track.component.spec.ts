@@ -28,4 +28,13 @@ describe('RaceTrackComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows the distance in meters: 124960 mm are 124.96 m of the 250 m', () => {
+    fixture.componentRef.setInput('bike1', {
+      pulsecount: 1136, progressInMm: 124960, progressInPercent: 49.98, averageSpeedInKmh: 45, timeInSeconds: 10,
+    });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('124.96 m von 250m');
+  });
 });

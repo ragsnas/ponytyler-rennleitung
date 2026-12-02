@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
-import { RaceService } from './race.service';
+import { isRaceFinished, RaceService, RaceState } from './race.service';
 
 describe('RaceService', () => {
   let service: RaceService;
@@ -28,5 +28,19 @@ describe('RaceService', () => {
     expect(req.request.body).toEqual({ action: 'start' });
     req.flush(result);
     expect(received).toEqual(result);
+  });
+});
+
+describe('isRaceFinished', () => {
+  it('is true for raced races, whether or not the operator has moved on', () => {
+    expect(isRaceFinished({ raceState: RaceState.RACED })).toBe(true);
+    expect(isRaceFinished({ raceState: RaceState.DONE })).toBe(true);
+  });
+
+  it('is false for races that are not raced', () => {
+    [RaceState.LISTED, RaceState.WAITING_FOR_OPPONENT, RaceState.WAITING_TO_RACE, RaceState.RACING,
+      RaceState.CANCELED, RaceState.ERROR, RaceState.VIDEO_PLAYING].forEach((raceState) =>
+      expect(isRaceFinished({ raceState })).withContext(raceState).toBe(false));
+    expect(isRaceFinished({})).toBe(false);
   });
 });

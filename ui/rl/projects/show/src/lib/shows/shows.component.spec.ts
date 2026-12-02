@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Race, RaceService } from 'projects/backend-api/src/lib/race.service';
+import { EncoreSongService } from 'projects/backend-api/src/lib/encore-song.service';
 import { Origin, Song } from 'projects/backend-api/src/lib/song.service';
 import { BikeWon } from 'projects/backend-api/src/lib/bike-won';
 
@@ -64,20 +65,35 @@ describe('ShowsComponent', () => {
       ];
       const raceService = TestBed.inject(RaceService);
       const getRaces = spyOn(raceService, 'getAllRacesForShow').and.returnValue(of(races));
+      const getEncoreSongs = spyOn(TestBed.inject(EncoreSongService), 'getEncoreSongsForShow')
+        .and.returnValue(of([{ showId: '7', order: 0, song: song('E1', 'T1') }, { showId: '7', order: 1, song: song('E2', 'T2') }]));
 
       component.downloadSetlist({ id: '7', name: 'Pony Tyler at Atlon Hamburg', date: new Date() });
 
       expect(getRaces).toHaveBeenCalledWith('7');
+      expect(getEncoreSongs).toHaveBeenCalledWith('7');
       const clickedLink = linkClick.calls.mostRecent().object as HTMLAnchorElement;
       expect(clickedLink.download).toBe('pony_tyler_at_atlon_hamburg_2026-11-12_23-12-23.csv');
       expect(clickedLink.href).toBe('blob:setlist');
       expect(blob?.type).toContain('text/csv');
-      expect(await blob?.text()).toBe('A1 - S1\nA2 - S2\nA4 - S4\n');
+      expect(await blob?.text()).toBe('A1 - S1\nA2 - S2\nA4 - S4\nE1 - T1\nE2 - T2\n');
+    });
+
+    it('shows an error and downloads nothing when loading the encore songs fails', () => {
+      spyOn(TestBed.inject(RaceService), 'getAllRacesForShow').and.returnValue(of([]));
+      spyOn(TestBed.inject(EncoreSongService), 'getEncoreSongsForShow').and.returnValue(throwError(() => new Error('boom')));
+      const open = spyOn(TestBed.inject(MatSnackBar), 'open');
+
+      component.downloadSetlist({ id: '7', name: 'Show', date: new Date() });
+
+      expect(open).toHaveBeenCalled();
+      expect(linkClick).not.toHaveBeenCalled();
     });
 
     it('shows an error and downloads nothing when loading the races fails', () => {
       const raceService = TestBed.inject(RaceService);
       spyOn(raceService, 'getAllRacesForShow').and.returnValue(throwError(() => new Error('boom')));
+      spyOn(TestBed.inject(EncoreSongService), 'getEncoreSongsForShow').and.returnValue(of([]));
       const open = spyOn(TestBed.inject(MatSnackBar), 'open');
 
       component.downloadSetlist({ id: '7', name: 'Show', date: new Date() });

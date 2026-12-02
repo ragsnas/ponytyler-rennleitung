@@ -69,6 +69,8 @@ export class DirectorDashboardComponent implements OnInit {
         ...race,
         bikeWon: bike,
         raceState: RaceState.RACED,
+        raceFinishedAt: new Date(),
+
       } as Race)
       .subscribe({
         next: () => {

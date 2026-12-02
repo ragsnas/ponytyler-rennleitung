@@ -22,7 +22,7 @@ export interface BikeRaceTrackerOptions {
 }
 
 /** A bike counts as having crossed the finish line once its pulsecount exceeds this. */
-export const FINISH_PULSECOUNT_THRESHOLD = 120;
+export const FINISH_PULSECOUNT_THRESHOLD = 2272;
 export const DEFAULT_ANALYSIS_DELAY_MS = 1000;
 
 const defaultScheduler: Scheduler = (callback, delayMs) => {
@@ -56,6 +56,7 @@ export class BikeRaceTracker {
       return;
     }
 
+    console.log(`🏁 Bike ${bikeId} finished: ${JSON.stringify(status)}`);
     this.options.log?.(`🏁 Bike ${bikeId} finished: ${JSON.stringify(status)}`);
     const otherBikeAlreadyFinished = this.finishedAtSequenz.has(
       this.theOtherBike(bikeId),

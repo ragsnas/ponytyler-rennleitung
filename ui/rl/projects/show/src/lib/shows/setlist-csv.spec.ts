@@ -1,4 +1,5 @@
 import { Race } from 'projects/backend-api/src/lib/race.service';
+import { EncoreSong } from 'projects/backend-api/src/lib/encore-song.service';
 import { Origin, Song } from 'projects/backend-api/src/lib/song.service';
 import { BikeWon } from 'projects/backend-api/src/lib/bike-won';
 import { buildSetlistCsv, setlistFileName } from './setlist-csv';
@@ -47,6 +48,27 @@ describe('buildSetlistCsv', () => {
 
   it('is empty without races', () => {
     expect(buildSetlistCsv([])).toBe('');
+  });
+});
+
+describe('buildSetlistCsv with encore songs', () => {
+  const encore = (order: number, artist: string, name: string): EncoreSong => ({ showId: '1', order, song: song(artist, name) });
+
+  it('puts the encore songs after the winner songs, in encore order', () => {
+    const csv = buildSetlistCsv(
+      [race(BikeWon.BLACK, song('Artist A', 'Song A'), song('Artist B', 'Song B'))],
+      [encore(0, 'Encore 1', 'First'), encore(1, 'Encore 2', 'Second')],
+    );
+    expect(csv).toBe('Artist A - Song A\nEncore 1 - First\nEncore 2 - Second\n');
+  });
+
+  it('lists the encore songs even when no race was won', () => {
+    expect(buildSetlistCsv([], [encore(0, 'Encore 1', 'First')])).toBe('Encore 1 - First\n');
+  });
+
+  it('skips an encore entry without a song and quotes like the other lines', () => {
+    const csv = buildSetlistCsv([], [{ showId: '1', order: 0 }, encore(1, 'Earth, Wind & Fire', 'September')]);
+    expect(csv).toBe('"Earth, Wind & Fire - September"\n');
   });
 });
 

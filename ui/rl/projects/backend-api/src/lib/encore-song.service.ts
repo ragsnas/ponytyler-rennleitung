@@ -4,11 +4,17 @@ import { Observable } from 'rxjs';
 import { Song } from './song.service';
 import { environment } from 'src/environments/environment';
 
+export enum EncoreState {
+  SELECTED = 'SELECTED',
+  PLAYED = 'PLAYED',
+}
+
 export interface EncoreSong {
   id?: number;
   showId: string;
   song?: Song;
   order?: number;
+  state?: EncoreState;
 }
 
 @Injectable({
@@ -28,5 +34,13 @@ export class EncoreSongService {
       showId: encoreSong.showId,
       songId: encoreSong.song?.id,
     });
+  }
+
+  markEncoreSongPlayed(id: number): Observable<EncoreSong> {
+    return this.http.patch<EncoreSong>(`${environment.apiUrl}api/encore-song/${id}/played`, {});
+  }
+
+  deleteEncoreSong(id: number): Observable<EncoreSong> {
+    return this.http.delete<EncoreSong>(`${environment.apiUrl}api/encore-song/${id}`);
   }
 }

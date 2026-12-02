@@ -47,6 +47,34 @@ describe('AppComponent', () => {
     return fixture.nativeElement.querySelector('.backend-health-warning');
   }
 
+  describe('header colors', () => {
+    const PINK = 'rgb(255, 20, 147)';
+    const WHITE = 'rgb(255, 255, 255)';
+
+    beforeEach(() => {
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+    });
+
+    afterEach(() => fixture.nativeElement.remove());
+
+    it('has a pink background', () => {
+      const toolbar: HTMLElement = fixture.nativeElement.querySelector('mat-toolbar');
+      expect(getComputedStyle(toolbar).backgroundColor).toBe(PINK);
+    });
+
+    it('has a white title', () => {
+      const title: HTMLElement = fixture.nativeElement.querySelector('mat-toolbar h1');
+      expect(getComputedStyle(title).color).toBe(WHITE);
+    });
+
+    it('has white icons', () => {
+      const menuButton: HTMLElement = fixture.nativeElement.querySelector('mat-toolbar .menu-icon');
+      expect(getComputedStyle(menuButton).color).toBe(WHITE);
+      expect(getComputedStyle(menuButton.querySelector('mat-icon')!).color).toBe(WHITE);
+    });
+  });
+
   it('shows no warning while the backend reports healthy', fakeAsync(() => {
     fixture.detectChanges();
     tick();
