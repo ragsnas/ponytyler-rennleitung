@@ -4,7 +4,9 @@ import { Observable, of } from "rxjs";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { formatDate } from "@angular/common";
 import { BackupService } from "projects/backend-api/src/public-api";
+import { RaceService } from "projects/backend-api/src/lib/race.service";
 import { environment } from "../../../../../src/environments/environment";
+import { buildSetlistCsv, setlistFileName } from "./setlist-csv";
 
 @Component({
     selector: "lib-shows",
@@ -22,6 +24,7 @@ export class ShowsComponent implements OnInit {
     private snackBar: MatSnackBar,
     private renderer: Renderer2,
     private backupService: BackupService,
+    private raceService: RaceService,
 
     @Inject(LOCALE_ID) public locale: string,
   ) {
@@ -94,6 +97,26 @@ export class ShowsComponent implements OnInit {
     );
     link.click();
     link.remove();
+  }
+
+  downloadSetlist(show: Show) {
+    this.raceService.getAllRacesForShow(show.id as string).subscribe({
+      next: (races) => {
+        const fileName = setlistFileName(show.name, formatDate(new Date(), "yyyy-MM-dd_HH-mm-ss", this.locale));
+        const url = URL.createObjectURL(new Blob([buildSetlistCsv(races)], { type: "text/csv;charset=utf-8" }));
+        const link = this.renderer.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `${fileName}.csv`);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      },
+      error: (error) => {
+        this.snackBar.open(`Error downloading Setlist: ${JSON.stringify(error)}`, "OK", {
+          duration: 10000, announcementMessage: `Error`, panelClass: "error",
+        });
+      },
+    });
   }
 
   uploadDatabaseBackup(event: Event) {

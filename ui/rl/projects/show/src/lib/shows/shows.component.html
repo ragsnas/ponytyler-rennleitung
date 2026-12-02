@@ -67,6 +67,9 @@
               <mat-icon>check_small</mat-icon>
             </button>
           }
+          <button mat-icon-button aria-label="Download Setlist" title="Download Setlist" (click)="downloadSetlist(element)">
+            <mat-icon>queue_music</mat-icon>
+          </button>
           @if (element.showState === 'SHOW_FINISHED') {
             <button mat-icon-button aria-label="Re-Activate Show" (click)="startShow(element)">
               <mat-icon>history</mat-icon>

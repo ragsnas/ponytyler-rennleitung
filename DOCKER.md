@@ -16,6 +16,10 @@ This project includes Docker Compose configurations for both development and pro
 
 ### Running Development Environment
 
+The shortcut `./start_dev.sh` builds and starts the stack, prints the URLs and follows the logs
+(`./start_dev.sh --detach` returns right after starting). Its checks run with `scripts/start_dev.test.sh`.
+The manual commands:
+
 ```bash
 # Start all services
 docker-compose up -d
