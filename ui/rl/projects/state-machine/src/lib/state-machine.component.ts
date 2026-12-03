@@ -175,9 +175,12 @@ export class StateMachineComponent implements OnInit, OnDestroy {
     this.runAction("skip", "Error skipping the race", true);
   }
 
-  /** The "lyrics" button: the winner was celebrated, on to the next race. */
-  setRaceDone() {
-    this.runAction("lyrics", "Error setting the race to done", true);
+  /**
+   * The "lyrics" button: the winner was celebrated, the video starts. The race
+   * stays RACED (and on screen) until the video is checked off.
+   */
+  startVideo() {
+    this.runAction("lyrics", "Error starting the video");
   }
 
   /** The "check" button: the video is over, on to the next race. */

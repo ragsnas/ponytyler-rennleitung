@@ -186,7 +186,7 @@ describe('StateMachineComponent', () => {
       ['finishRace', () => component.finishRace(), 'finish', RaceState.RACED, ShowState.RACE_FINISHED, 'Error finishing the race'],
       ['stopRace', () => component.stopRace(), 'stop', RaceState.LISTED, ShowState.BEFORE_RACE, 'Error stopping the race'],
       ['skipRace', () => component.skipRace(), 'skip', RaceState.CANCELED, ShowState.BEFORE_RACE, 'Error skipping the race'],
-      ['setRaceDone', () => component.setRaceDone(), 'lyrics', RaceState.DONE, ShowState.BEFORE_RACE, 'Error setting the race to done'],
+      ['startVideo', () => component.startVideo(), 'lyrics', RaceState.RACED, ShowState.PLAYING_VIDEO, 'Error starting the video'],
       ['finishVideo', () => component.finishVideo(), 'video-done', RaceState.DONE, ShowState.BEFORE_RACE, 'Error finishing the video'],
     ];
 
@@ -223,7 +223,36 @@ describe('StateMachineComponent', () => {
       });
     }
 
-    it('moves on to the next race after skip and done, by loading the current race again', async () => {
+    it('stays on the raced race after "lyrics" while the video plays, instead of moving on to the next race', async () => {
+      await ready();
+      raceService.transition.and.returnValue(of(serverResult(RaceState.RACED, ShowState.PLAYING_VIDEO)));
+      raceService.getCurrentRace.and.returnValue(of({ ...listedRace, id: 'race-2' }));
+      raceService.getCurrentRace.calls.reset();
+
+      component.startVideo();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(raceService.getCurrentRace).not.toHaveBeenCalled();
+      expect(component.currentRace()?.id).toBe('race-1');
+      expect(component.currentRaceState()).toBe(RaceState.RACED);
+      expect(component.currentShowState()).toBe(ShowState.PLAYING_VIDEO);
+    });
+
+    it('moves on to the next race once the video is checked off', async () => {
+      await ready();
+      const next = { ...listedRace, id: 'race-2' };
+      raceService.transition.and.returnValue(of(serverResult(RaceState.DONE, ShowState.BEFORE_RACE)));
+      raceService.getCurrentRace.and.returnValue(of(next));
+      showService.getCurrentShow.and.returnValue(of({ ...currentShow, showState: ShowState.BEFORE_RACE }));
+
+      component.finishVideo();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(component.currentRace()).toEqual(next);
+      expect(component.currentRaceState()).toBe(RaceState.LISTED);
+    });
+
+    it('moves on to the next race after skip, by loading the current race again', async () => {
       await ready();
       const next = { ...listedRace, id: 'race-2' };
       raceService.transition.and.returnValue(of(serverResult(RaceState.CANCELED, ShowState.BEFORE_RACE)));
@@ -261,7 +290,7 @@ describe('StateMachineComponent', () => {
       await ready();
       component.currentShowState.set(ShowState.RACE_FINISHED);
       fixture.detectChanges();
-      raceService.transition.and.returnValue(of(serverResult(RaceState.DONE, ShowState.BEFORE_RACE)));
+      raceService.transition.and.returnValue(of(serverResult(RaceState.RACED, ShowState.PLAYING_VIDEO)));
       const buttons = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'));
 
       buttons[3].click();

@@ -6,8 +6,9 @@ import { RaceState, ShowState } from "@prisma/client";
  * to, where it moves the race and the show. Pure, so it is testable without
  * a database; RaceControlService applies it atomically.
  *
- * `lyrics` and `video-done` have the same effect today but are different
- * buttons with different preconditions, so they are different actions.
+ * `lyrics` and `video-done` are two steps of one flow: `lyrics` (the winner
+ * was celebrated) starts the video, the race stays RACED while it plays;
+ * `video-done` ends it and only then is the race DONE.
  */
 export type RaceAction =
   "countdown" | "start" | "finish" | "stop" | "skip" | "lyrics" | "video-done";
@@ -67,8 +68,8 @@ const RULES: Record<RaceAction, Rule> = {
   },
   lyrics: {
     from: [RaceState.RACED],
-    raceState: RaceState.DONE,
-    showState: ShowState.BEFORE_RACE,
+    raceState: RaceState.RACED,
+    showState: ShowState.PLAYING_VIDEO,
   },
   "video-done": {
     from: [RaceState.RACED, RaceState.VIDEO_PLAYING],

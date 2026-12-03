@@ -35,8 +35,8 @@ export enum RaceState {
 }
 
 /**
- * A race that has been raced: `RACED` until the operator moves on (lyrics / video),
- * then `DONE`. Both carry the result in `bikeWon`.
+ * A race that has been raced: `RACED` until the operator has played the video
+ * (lyrics) and checked it off (video-done), then `DONE`. Both carry the result in `bikeWon`.
  */
 export function isRaceFinished(race: Pick<Race, 'raceState'>): boolean {
   return race.raceState === RaceState.RACED || race.raceState === RaceState.DONE;

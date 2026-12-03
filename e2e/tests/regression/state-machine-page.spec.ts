@@ -8,8 +8,10 @@ import { test, expect, Page, SeedingApi, MqttListener, Race, Show } from '../fix
  * state, see race-state-machine.spec.ts). The page
  *
  *  - enables its buttons by state: play unless a race is WAITING_TO_RACE or
- *    RACING, stop only then, skip always, "lyrics" only when the show is
- *    RACE_FINISHED, "check" only while a video plays or is finished;
+ *    RACING, stop only then, skip always, "lyrics" (starts the video: show
+ *    PLAYING_VIDEO, the race stays RACED) only when the show is
+ *    RACE_FINISHED, "check" (race DONE, next race) only while a video plays
+ *    or is finished;
  *  - moves the race and the show together when a button is pressed;
  *  - follows the state changes the backend announces over MQTT;
  *  - starts the race by itself when the countdown of a WAITING_TO_RACE race
@@ -171,29 +173,39 @@ test.describe('state machine page', () => {
     expect((await api.getRace(earlier)).raceState).toBe('LISTED');
   });
 
-  test('"lyrics" sets a raced race to DONE once the show is RACE_FINISHED', async ({ page, api, mqttListener, exclusiveRaceState }) => {
+  test('"lyrics" starts the video: the show is PLAYING_VIDEO and the raced race stays RACED and on screen', async ({ page, api, mqttListener, exclusiveRaceState }) => {
     const { show, races } = await liveShowWithRace(api, { showState: 'RACE_FINISHED', races: 2 });
-    const [, raced] = races;
+    const [next, raced] = races;
     await api.setRaceState(raced, 'RACED');
     await openStateMachine(page, show, 'RACED');
 
     await button(page, BUTTONS.done).click();
 
-    await expect.poll(async () => api.getRace(raced)).toMatchObject({ raceState: 'DONE' });
-    expect(await api.getShow(show)).toMatchObject({ showState: 'BEFORE_RACE' });
-    await announced(mqttListener, 'RaceStateChange', raced.id, 'DONE');
-    await announced(mqttListener, 'ShowStateChange', show.id, 'BEFORE_RACE');
+    await announced(mqttListener, 'ShowStateChange', show.id, 'PLAYING_VIDEO');
+    expect(await api.getShow(show)).toMatchObject({ showState: 'PLAYING_VIDEO' });
+    expect(await api.getRace(raced)).toMatchObject({ raceState: 'RACED' });
+    expect(await api.getRace(next)).toMatchObject({ raceState: 'LISTED' });
+    await expect(page.locator('.showInfo')).toContainText('PLAYING_VIDEO');
+    await expect(page.locator('.showInfo')).toContainText('RACED');
+    await expect(button(page, BUTTONS.done)).toBeDisabled();
+    await expect(button(page, BUTTONS.videoDone)).toBeEnabled();
   });
 
-  for (const videoState of ['PLAYING_VIDEO', 'VIDEO_FINISHED']) {
-    test(`"check" sets the race to DONE and the show to BEFORE_RACE while ${videoState}`, async ({ page, api, exclusiveRaceState }) => {
-      const { show, races } = await liveShowWithRace(api, { showState: videoState, raceState: 'VIDEO_PLAYING' });
-      await openStateMachine(page, show, 'VIDEO_PLAYING');
+  for (const [videoState, raceState] of [
+    ['PLAYING_VIDEO', 'RACED'],
+    ['PLAYING_VIDEO', 'VIDEO_PLAYING'],
+    ['VIDEO_FINISHED', 'VIDEO_PLAYING'],
+  ]) {
+    test(`"check" sets the ${raceState} race to DONE and the show to BEFORE_RACE while ${videoState}`, async ({ page, api, mqttListener, exclusiveRaceState }) => {
+      const { show, races } = await liveShowWithRace(api, { showState: videoState, raceState });
+      await openStateMachine(page, show, raceState);
 
       await button(page, BUTTONS.videoDone).click();
 
       await expect.poll(async () => api.getRace(races[0])).toMatchObject({ raceState: 'DONE' });
       expect(await api.getShow(show)).toMatchObject({ showState: 'BEFORE_RACE' });
+      await announced(mqttListener, 'RaceStateChange', races[0].id, 'DONE');
+      await announced(mqttListener, 'ShowStateChange', show.id, 'BEFORE_RACE');
     });
   }
 
@@ -209,20 +221,20 @@ test.describe('state machine page', () => {
   });
 
   test.describe('known defects', () => {
-    // Defect, intermittent (about one run in three): after "lyrics" or skip the
+    // Defect, intermittent (about one run in three): after "check" or skip the
     // page sometimes keeps showing the finished race. The backend announces the
     // new state before the update's response arrives, so the page first reloads
     // "the current race" by id (a finished race) and afterwards "the current
     // race of the show" (the next one); whichever response arrives last wins.
     // `fixme` because an intermittent failure cannot be asserted with
     // `test.fail`. Enable it to see the defect, and once it is fixed, keep it.
-    test.fixme('moves on to the next race after "lyrics", every time', async ({ page, api, exclusiveRaceState }) => {
-      const { show, races } = await liveShowWithRace(api, { showState: 'RACE_FINISHED', races: 2 });
+    test.fixme('moves on to the next race after "check", every time', async ({ page, api, exclusiveRaceState }) => {
+      const { show, races } = await liveShowWithRace(api, { showState: 'PLAYING_VIDEO', races: 2 });
       const [next, raced] = races;
       await api.setRaceState(raced, 'RACED');
       await openStateMachine(page, show, 'RACED');
 
-      await button(page, BUTTONS.done).click();
+      await button(page, BUTTONS.videoDone).click();
 
       await expect(page.locator('.raceInfo')).toContainText(next.person1!);
       await page.waitForTimeout(1500); // a late reload of the finished race would replace it

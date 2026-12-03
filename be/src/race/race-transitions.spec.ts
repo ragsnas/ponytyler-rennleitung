@@ -17,7 +17,8 @@ describe("planTransition", () => {
       ShowState.BEFORE_RACE,
     ],
     ["skip", RaceState.LISTED, RaceState.CANCELED, ShowState.BEFORE_RACE],
-    ["lyrics", RaceState.RACED, RaceState.DONE, ShowState.BEFORE_RACE],
+    ["lyrics", RaceState.RACED, RaceState.RACED, ShowState.PLAYING_VIDEO],
+    ["video-done", RaceState.RACED, RaceState.DONE, ShowState.BEFORE_RACE],
     [
       "video-done",
       RaceState.VIDEO_PLAYING,
@@ -104,13 +105,23 @@ describe("planTransition", () => {
   });
 
   it("only sets a race to DONE once it was raced", () => {
-    expect(planTransition("lyrics", RaceState.LISTED, NOW)).toMatchObject({
-      ok: false,
-      reason: "not-allowed",
-    });
     expect(planTransition("video-done", RaceState.LISTED, NOW)).toMatchObject({
       ok: false,
       reason: "not-allowed",
+    });
+  });
+
+  it("starts the video only for a race that was just raced, and leaves the race RACED until the video is checked off", () => {
+    for (const state of ALL_RACE_STATES.filter((s) => s !== RaceState.RACED)) {
+      expect(planTransition("lyrics", state, NOW)).toMatchObject({
+        ok: false,
+        reason: "not-allowed",
+      });
+    }
+    expect(planTransition("lyrics", RaceState.RACED, NOW)).toEqual({
+      ok: true,
+      race: { raceState: RaceState.RACED },
+      showState: ShowState.PLAYING_VIDEO,
     });
   });
 

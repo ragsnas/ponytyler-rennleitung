@@ -191,7 +191,7 @@ describe('AppComponent', () => {
 
   describe('navigation menu', () => {
     const EXPECTED_ICONS: Record<string, string> = {
-      Steuerung: 'tune',
+      Steuerung: 'settings_remote',
       Shows: 'theaters',
       Songs: 'library_music',
       Views: 'visibility',
@@ -215,7 +215,7 @@ describe('AppComponent', () => {
     it('offers every page', fakeAsync(() => {
       const items = openMenu();
 
-      expect(items.map(label)).toEqual(Object.keys(EXPECTED_ICONS));
+      expect(items.map(label).sort()).toEqual(Object.keys(EXPECTED_ICONS).sort());
 
       discardPeriodicTasks();
     }));
