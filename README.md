@@ -69,7 +69,10 @@ emulation once: `docker run --privileged --rm tonistiigi/binfmt --install arm64`
 ```
 
 This writes `offline-bundle/` (images, `docker-compose.prod.yml`, `.env.example`,
-`load-offline-bundle.sh`). Copy the whole folder to a USB drive and from there to the Pi,
+`load-offline-bundle.sh`, the update service files and a `manifest.json` with version and
+checksums). It also creates `ponytyler-update-<version>.zip` in the repo root (needs the `zip`
+command), which is what you upload later to update the Pi (see [Updating](#updating-the-software-on-the-pi)).
+For the first install, copy the whole folder to a USB drive and from there to the Pi,
 e.g. to `~/ponytyler`.
 
 #### 3. Start on the Pi (no internet needed)
@@ -81,8 +84,9 @@ cd ~/ponytyler
 
 The first run loads the images and creates `.env` from `.env.example`, then stops. Edit `.env`
 (at least `DB_PASSWORD`, and set `NODE_ENV=production`) and run the script again. It starts the
-stack and runs the database migrations. Then open `http://ponytyler.local` from a device in the
-same network.
+stack and runs the database migrations. It also installs the update service (three systemd
+units, asks for `sudo`) that makes updating from the UI possible. Then open `http://ponytyler.local`
+from a device in the same network.
 
 #### Operating
 
@@ -95,8 +99,27 @@ docker compose -f docker-compose.prod.yml down      # stop (keeps the data)
 docker compose -f docker-compose.prod.yml up -d     # start again
 ```
 
-To update, build a new bundle, copy `images-arm64.tar` to the Pi and run `./load-offline-bundle.sh`
-again. The data lives in the `postgres-data` docker volume and survives updates; never run
+The data lives in the `postgres-data` docker volume and survives updates; never run
 `down -v` on the Pi, it deletes the database.
+
+#### Updating the software on the Pi
+
+Once the Pi has been set up as described above, updates need no USB stick and no terminal:
+
+1. On your computer, run `./scripts/build-offline-bundle.sh`. It creates
+   `ponytyler-update-<version>.zip` in the repo root.
+2. Open the **Update** page (menu → Update) in the UI and upload that zip.
+3. The Pi checks the zip, unpacks it and restarts. On startup it loads the new images, starts the
+   stack and runs the database migrations. This can take several minutes; the page keeps checking
+   and shows "Update installed" once the Pi is back, or the install log if something went wrong.
+
+The upload endpoint has no authentication: anyone in the same network can install an update.
+Progress and errors are also in `~/ponytyler/updates/install.log` (result in `updates/status`).
+If an update fails the Pi keeps its previous compose file as `docker-compose.prod.yml.bak`.
+Details of how it works: [DOCKER.md](DOCKER.md#updating-from-the-ui-update-page).
+
+The very first install, and a Pi where the update service is not installed yet, still go the manual
+way: copy the new bundle folder (or at least `images-arm64.tar` and `docker-compose.prod.yml`) to the
+Pi and run `./load-offline-bundle.sh` again.
 
 More details (networking, troubleshooting): [DOCKER.md](DOCKER.md).

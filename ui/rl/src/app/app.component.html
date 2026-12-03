@@ -3,14 +3,38 @@
     <mat-icon>menu</mat-icon>
   </button>
   <mat-menu #menu="matMenu">
-    <button mat-menu-item [routerLink]="'state-machine'" [routerLinkActive]="'active-link'">Steuerung</button>
-    <button mat-menu-item [routerLink]="'show'" [routerLinkActive]="'active-link'">Shows</button>
-    <button mat-menu-item [routerLink]="'song'" [routerLinkActive]="'active-link'">Songs</button>
-    <button mat-menu-item [routerLink]="'views'" [routerLinkActive]="'active-link'">Views</button>
-    <button mat-menu-item [routerLink]="'users'" [routerLinkActive]="'active-link'">Users</button>
-    <button mat-menu-item [routerLink]="'stats'" [routerLinkActive]="'active-link'">Statistiken</button>
-    <button mat-menu-item [routerLink]="'mqtt-broker'" [routerLinkActive]="'active-link'">MQTT Broker</button>
-    <button mat-menu-item [routerLink]="'system-update'" [routerLinkActive]="'active-link'">Update</button>
+    <button mat-menu-item [routerLink]="'show'" [routerLinkActive]="'active-link'">
+      <mat-icon>theaters</mat-icon>
+      <span>Shows</span>
+    </button>
+    <button mat-menu-item [routerLink]="'state-machine'" [routerLinkActive]="'active-link'">
+      <mat-icon>settings_remote</mat-icon>
+      <span>Steuerung</span>
+    </button>
+    <button mat-menu-item [routerLink]="'song'" [routerLinkActive]="'active-link'">
+      <mat-icon>library_music</mat-icon>
+      <span>Songs</span>
+    </button>
+    <button mat-menu-item [routerLink]="'stats'" [routerLinkActive]="'active-link'">
+      <mat-icon>bar_chart</mat-icon>
+      <span>Statistiken</span>
+    </button>
+    <button mat-menu-item [routerLink]="'views'" [routerLinkActive]="'active-link'">
+      <mat-icon>visibility</mat-icon>
+      <span>Views</span>
+    </button>
+    <button mat-menu-item [routerLink]="'mqtt-broker'" [routerLinkActive]="'active-link'">
+      <mat-icon>hub</mat-icon>
+      <span>MQTT Broker</span>
+    </button>
+    <button mat-menu-item [routerLink]="'system-update'" [routerLinkActive]="'active-link'">
+      <mat-icon>system_update</mat-icon>
+      <span>Update</span>
+    </button>
+    <button [disabled]="true" mat-menu-item [routerLink]="'users'" [routerLinkActive]="'active-link'">
+      <mat-icon>group</mat-icon>
+      <span>Users</span>
+    </button>
   </mat-menu>
   <h1>Pony Tyler Rennleitung</h1>
   @if (backendUnhealthy$ | async) {

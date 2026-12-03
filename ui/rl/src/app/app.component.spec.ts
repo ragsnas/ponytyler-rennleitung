@@ -189,6 +189,49 @@ describe('AppComponent', () => {
     }));
   });
 
+  describe('navigation menu', () => {
+    const EXPECTED_ICONS: Record<string, string> = {
+      Steuerung: 'tune',
+      Shows: 'theaters',
+      Songs: 'library_music',
+      Views: 'visibility',
+      Users: 'group',
+      Statistiken: 'bar_chart',
+      'MQTT Broker': 'hub',
+      Update: 'system_update',
+    };
+
+    function openMenu(): HTMLElement[] {
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.menu-icon') as HTMLElement).click();
+      fixture.detectChanges();
+      return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'));
+    }
+
+    const label = (item: HTMLElement): string => item.querySelector('.mat-mdc-menu-item-text')!.textContent!.replace(item.querySelector('mat-icon')?.textContent ?? '', '').trim();
+
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => (overlay.innerHTML = '')));
+
+    it('offers every page', fakeAsync(() => {
+      const items = openMenu();
+
+      expect(items.map(label)).toEqual(Object.keys(EXPECTED_ICONS));
+
+      discardPeriodicTasks();
+    }));
+
+    it('shows a fitting icon in front of every menu item', fakeAsync(() => {
+      const items = openMenu();
+
+      for (const item of items) {
+        const icon = item.querySelector('mat-icon');
+        expect(icon?.textContent?.trim()).withContext(label(item)).toBe(EXPECTED_ICONS[label(item)]);
+      }
+
+      discardPeriodicTasks();
+    }));
+  });
+
   describe('add race button', () => {
     const addRaceButton = (): HTMLButtonElement | null => fixture.nativeElement.querySelector('button[aria-label="Add Show"]');
 
